@@ -22,35 +22,35 @@ SEAM_FIX_MODES = {
 
 def USDU_base_inputs():
     required = [
-        ("image", ("IMAGE",)),
-        ("model", ("MODEL",)),
-        ("positive", ("CONDITIONING",)),
-        ("negative", ("CONDITIONING",)),
-        ("vae", ("VAE",)),
-        ("upscale_by", ("FLOAT", {"default": 2.0, "min": 0.05, "max": 4.0, "step": 0.05})),
-        ("seed", ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff})),
-        ("steps", ("INT", {"default": 20, "min": 1, "max": 10000, "step": 1})),
-        ("cfg", ("FLOAT", {"default": 8.0, "min": 0.0, "max": 100.0})),
-        ("sampler_name", (comfy.samplers.KSampler.SAMPLERS,)),
-        ("scheduler", (comfy.samplers.KSampler.SCHEDULERS,)),
-        ("denoise", ("FLOAT", {"default": 0.2, "min": 0.0, "max": 1.0, "step": 0.01})),
-        ("upscale_model", ("UPSCALE_MODEL",)),
-        ("mode_type", ([k for k in MODES.keys()], {"default": "Linear"})),
-        ("tile_width", ("INT", {"default": 512, "min": 64, "max": MAX_RESOLUTION, "step": 8})),
-        ("tile_height", ("INT", {"default": 512, "min": 64, "max": MAX_RESOLUTION, "step": 8})),
-        ("mask_blur", ("INT", {"default": 8, "min": 0, "max": 64, "step": 1})),
-        ("tile_padding", ("INT", {"default": 32, "min": 0, "max": MAX_RESOLUTION, "step": 8})),
-        ("seam_fix_mode", ([k for k in SEAM_FIX_MODES.keys()], {"default": "None"})),
-        ("seam_fix_denoise", ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01})),
-        ("seam_fix_width", ("INT", {"default": 64, "min": 0, "max": MAX_RESOLUTION, "step": 8})),
-        ("seam_fix_mask_blur", ("INT", {"default": 8, "min": 0, "max": 64, "step": 1})),
-        ("seam_fix_padding", ("INT", {"default": 16, "min": 0, "max": MAX_RESOLUTION, "step": 8})),
-        ("force_uniform_tiles", ("BOOLEAN", {"default": True})),
-        ("tiled_decode", ("BOOLEAN", {"default": False})),
+        ("image", ("IMAGE", {"tooltip": "Source image batch to upscale and refine in tiles."})),
+        ("model", ("MODEL", {"tooltip": "Diffusion model used to sample each tile and seam pass."})),
+        ("positive", ("CONDITIONING", {"tooltip": "Positive prompt and optional ControlNet conditioning, cropped per tile for alignment."})),
+        ("negative", ("CONDITIONING", {"tooltip": "Negative prompt and optional ControlNet conditioning, cropped per tile for alignment."})),
+        ("vae", ("VAE", {"tooltip": "VAE used to encode and decode each tile."})),
+        ("upscale_by", ("FLOAT", {"default": 2.0, "min": 0.05, "max": 4.0, "step": 0.05, "tooltip": "Target scale multiplier applied to the input image dimensions."})),
+        ("seed", ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "tooltip": "Random seed used for tile noise generation."})),
+        ("steps", ("INT", {"default": 20, "min": 1, "max": 10000, "step": 1, "tooltip": "Number of denoising steps per tile."})),
+        ("cfg", ("FLOAT", {"default": 8.0, "min": 0.0, "max": 100.0, "tooltip": "Classifier-Free Guidance scale controlling prompt adherence."})),
+        ("sampler_name", (comfy.samplers.KSampler.SAMPLERS, {"tooltip": "Sampling algorithm used during tile denoising."})),
+        ("scheduler", (comfy.samplers.KSampler.SCHEDULERS, {"tooltip": "Noise schedule controlling step sigmas during sampling."})),
+        ("denoise", ("FLOAT", {"default": 0.2, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Img2img denoising strength for the main tile redraw pass."})),
+        ("upscale_model", ("UPSCALE_MODEL", {"tooltip": "Neural upscaler applied before tiled diffusion; falls back to Lanczos if unavailable."})),
+        ("mode_type", ([k for k in MODES.keys()], {"default": "Linear", "tooltip": "Tile traversal strategy: Linear (row-major), Chess (checkerboard two-pass), or None (skip redraw)."})),
+        ("tile_width", ("INT", {"default": 512, "min": 64, "max": MAX_RESOLUTION, "step": 8, "tooltip": "Core tile width in pixels for the redraw grid."})),
+        ("tile_height", ("INT", {"default": 512, "min": 64, "max": MAX_RESOLUTION, "step": 8, "tooltip": "Core tile height in pixels for the redraw grid."})),
+        ("mask_blur", ("INT", {"default": 8, "min": 0, "max": 64, "step": 1, "tooltip": "Gaussian blur radius in pixels used to feather tile alpha during compositing."})),
+        ("tile_padding", ("INT", {"default": 32, "min": 0, "max": MAX_RESOLUTION, "step": 8, "tooltip": "Extra surrounding context in pixels included around each tile core."})),
+        ("seam_fix_mode", ([k for k in SEAM_FIX_MODES.keys()], {"default": "None", "tooltip": "Optional second pass to blend tile seams: None, Band Pass, Half Tile, or Half Tile + Intersections."})),
+        ("seam_fix_denoise", ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Denoising strength used during the seam-fix pass."})),
+        ("seam_fix_width", ("INT", {"default": 64, "min": 0, "max": MAX_RESOLUTION, "step": 8, "tooltip": "Width in pixels of the seam mask band repaired during seam fixing."})),
+        ("seam_fix_mask_blur", ("INT", {"default": 8, "min": 0, "max": 64, "step": 1, "tooltip": "Gaussian blur radius in pixels for feathering seam-fix masks."})),
+        ("seam_fix_padding", ("INT", {"default": 16, "min": 0, "max": MAX_RESOLUTION, "step": 8, "tooltip": "Context padding in pixels included around each seam-fix band."})),
+        ("force_uniform_tiles", ("BOOLEAN", {"default": True, "tooltip": "Expand edge tile crops to match the target tile aspect ratio before sampling."})),
+        ("tiled_decode", ("BOOLEAN", {"default": False, "tooltip": "Retained for Ultimate SD Upscale compatibility; each tile is decoded individually via the VAE."})),
     ]
     optional = [
-        ("custom_sampler", ("SAMPLER",)),
-        ("custom_sigmas", ("SIGMAS",)),
+        ("custom_sampler", ("SAMPLER", {"tooltip": "Optional sampler override retained for Ultimate SD Upscale workflow compatibility (currently unused)."})),
+        ("custom_sigmas", ("SIGMAS", {"tooltip": "Optional custom sigma schedule retained for Ultimate SD Upscale workflow compatibility (currently unused)."})),
     ]
     return required, optional
 
@@ -59,12 +59,12 @@ def USDU_locked_inputs():
     required, optional = USDU_base_inputs()
     required = list(required)
     optional += [
-        ("lock_padding", ("BOOLEAN", {"default": True})),
-        # 0 = use mask_blur, otherwise explicit blur radius (pixels) for the sampler noise mask
-        ("noise_mask_blur", ("INT", {"default": 0, "min": -1, "max": 256, "step": 1})),
+        ("lock_padding", ("BOOLEAN", {"default": True, "tooltip": "Lock surrounding context with a latent noise mask so only the editable tile core is denoised."})),
+        # -1 = match mask_blur, 0 = hard edge, >0 = explicit blur radius (pixels) for the sampler noise mask
+        ("noise_mask_blur", ("INT", {"default": 0, "min": -1, "max": 256, "step": 1, "tooltip": "Blur radius in pixels for the sampler latent noise mask. Use 0 for a hard edge or -1 to match mask_blur."})),
         #  - sequential: classic alpha-composite (can leak base/original into feather bands)
         #  - normalized: tile-only weighted blend (eliminates base/original bleed-through)
-        ("blend_mode", (["sequential", "normalized"], {"default": "normalized"})),    
+        ("blend_mode", (["sequential", "normalized"], {"default": "normalized", "tooltip": "Tile compositing mode: normalized avoids base-image bleed in overlaps; sequential alpha-composites in order."})),
     ]
     return required, optional
 

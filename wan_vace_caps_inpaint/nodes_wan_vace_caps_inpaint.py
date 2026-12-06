@@ -151,26 +151,26 @@ class WanVaceToVideoCapsInpaint:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "positive": ("CONDITIONING", ),
-                "negative": ("CONDITIONING", ),
-                "vae": ("VAE", ),
-                "width":  ("INT", {"default": 832, "min": 16, "max": nodes.MAX_RESOLUTION, "step": 16}),
-                "height": ("INT", {"default": 480, "min": 16, "max": nodes.MAX_RESOLUTION, "step": 16}),
-                "length": ("INT", {"default": 81,  "min": 1,  "max": nodes.MAX_RESOLUTION, "step": 1}),
-                "batch_size": ("INT", {"default": 1, "min": 1, "max": 4096}),
-                "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1000.0, "step": 0.01}),
-                "start_control_frames": ("INT", {"default": 24, "min": 0, "max": 100000, "step": 1}),
-                "end_control_frames":   ("INT", {"default": 24, "min": 0, "max": 100000, "step": 1}),
+                "positive": ("CONDITIONING", {"tooltip": "Positive prompt conditioning to attach VACE control frames and mask onto."}),
+                "negative": ("CONDITIONING", {"tooltip": "Negative prompt conditioning to attach VACE control frames and mask onto."}),
+                "vae": ("VAE", {"tooltip": "WAN video VAE used to encode the control timeline and optional reference image."}),
+                "width": ("INT", {"default": 832, "min": 16, "max": nodes.MAX_RESOLUTION, "step": 16, "tooltip": "Output video width in pixels (multiple of 16)."}),
+                "height": ("INT", {"default": 480, "min": 16, "max": nodes.MAX_RESOLUTION, "step": 16, "tooltip": "Output video height in pixels (multiple of 16)."}),
+                "length": ("INT", {"default": 81, "min": 1, "max": nodes.MAX_RESOLUTION, "step": 1, "tooltip": "Total number of frames in the output control timeline."}),
+                "batch_size": ("INT", {"default": 1, "min": 1, "max": 4096, "tooltip": "Number of video samples in the output empty latent batch."}),
+                "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1000.0, "step": 0.01, "tooltip": "Global VACE conditioning strength, also used when ref_strength or ctrl_strength is negative."}),
+                "start_control_frames": ("INT", {"default": 24, "min": 0, "max": 100000, "step": 1, "tooltip": "Number of leading frames taken from the start of control_video and marked as preserved."}),
+                "end_control_frames": ("INT", {"default": 24, "min": 0, "max": 100000, "step": 1, "tooltip": "Number of trailing frames taken from the end of control_video and marked as preserved."}),
             },
             "optional": {
                 # control_video should contain ONLY the cap frames (start+end). Middle filler is auto-generated.
-                "control_video": ("IMAGE", ),
+                "control_video": ("IMAGE", {"tooltip": "Cap frame sequence supplying the leading start_control_frames and trailing end_control_frames; middle frames are neutralized."}),
 
                 # reference (optional)
-                "reference_image": ("IMAGE", ),
-                "ref_strength":   ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1000.0, "step": 0.01}),
-                "ctrl_strength":  ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1000.0, "step": 0.01}),
-                "ref_noise_std":  ("FLOAT", {"default": 0.0,  "min": 0.0,  "max": 2.0,    "step": 0.01}),
+                "reference_image": ("IMAGE", {"tooltip": "Optional single reference frame prepended to VACE conditioning for appearance consistency."}),
+                "ref_strength": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1000.0, "step": 0.01, "tooltip": "Strength multiplier for the encoded reference frame. Set to -1 to inherit global strength."}),
+                "ctrl_strength": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1000.0, "step": 0.01, "tooltip": "Strength multiplier for the encoded cap-control timeline. Set to -1 to inherit global strength."}),
+                "ref_noise_std": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 2.0, "step": 0.01, "tooltip": "Standard deviation of Gaussian noise added to the reference latent to soften strict copying."}),
             }
         }
 
