@@ -86,16 +86,40 @@ class STKrea2GuidedUpscale:
     def INPUT_TYPES(cls):
         import comfy.samplers
 
-        strength = ("FLOAT", {"default": 0.6, "min": 0.0, "max": 1.0, "step": 0.01})
+        def strength(tooltip):
+            return ("FLOAT", {"default": 0.6, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": tooltip})
+
         return {
             "required": {
-                "image": ("IMAGE",),
-                "model": ("MODEL",),
-                "clip": ("CLIP",),
-                "vae": ("VAE",),
-                "prompt": ("STRING", {"multiline": True, "default": ""}),
-                "upscale_by": ("FLOAT", {"default": 3.0, "min": 0.1, "max": 8.0, "step": 0.05}),
-                "tile_count": (TILE_COUNTS, {"default": "9"}),
+                "image": ("IMAGE", {"tooltip": "Source image batch to upscale on a shared Krea 2 latent canvas."}),
+                "model": ("MODEL", {"tooltip": "Native Krea 2 diffusion model used for guided tiled sampling."}),
+                "clip": ("CLIP", {"tooltip": "Qwen3-VL-4B CLIP encoder loaded with type krea2 for captions and text conditioning."}),
+                "vae": ("VAE", {"tooltip": "Krea 2 compatible Qwen Image VAE with 8x spatial compression."}),
+                "prompt": (
+                    "STRING",
+                    {
+                        "multiline": True,
+                        "default": "",
+                        "tooltip": "Original creative prompt used to guide Vision tile captions or directly condition all tiles when Vision is off.",
+                    },
+                ),
+                "upscale_by": (
+                    "FLOAT",
+                    {
+                        "default": 3.0,
+                        "min": 0.1,
+                        "max": 8.0,
+                        "step": 0.05,
+                        "tooltip": "Output scale multiplier applied to the source image dimensions.",
+                    },
+                ),
+                "tile_count": (
+                    TILE_COUNTS,
+                    {
+                        "default": "9",
+                        "tooltip": "Total tiles in a square grid, or Auto to size tiles from tile_size.",
+                    },
+                ),
                 "tile_size": (
                     "INT",
                     {
@@ -106,23 +130,112 @@ class STKrea2GuidedUpscale:
                         "tooltip": "Maximum core size in Auto mode.",
                     },
                 ),
-                "tile_padding": ("INT", {"default": 256, "min": 0, "max": 512, "step": 32}),
-                "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
-                "steps": ("INT", {"default": 8, "min": 1, "max": 1000}),
-                "cfg": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0}),
-                "sampler_name": (comfy.samplers.KSampler.SAMPLERS, {"default": "euler"}),
-                "scheduler": (comfy.samplers.KSampler.SCHEDULERS, {"default": "simple"}),
-                "denoise": ("FLOAT", {"default": 0.8, "min": 0.0, "max": 1.0, "step": 0.01}),
-                "vision_enabled": ("BOOLEAN", {"default": True}),
-                "canny_enabled": ("BOOLEAN", {"default": False}),
-                "canny_strength": strength,
-                "depth_enabled": ("BOOLEAN", {"default": False}),
-                "depth_strength": strength,
-                "reference_enabled": ("BOOLEAN", {"default": False}),
-                "reference_strength": strength,
+                "tile_padding": (
+                    "INT",
+                    {
+                        "default": 256,
+                        "min": 0,
+                        "max": 512,
+                        "step": 32,
+                        "tooltip": "Overlap padding in pixels around each tile core, blended with cosine feathering.",
+                    },
+                ),
+                "seed": (
+                    "INT",
+                    {
+                        "default": 0,
+                        "min": 0,
+                        "max": 0xFFFFFFFFFFFFFFFF,
+                        "tooltip": "Random seed used for shared-canvas noise generation.",
+                    },
+                ),
+                "steps": (
+                    "INT",
+                    {
+                        "default": 8,
+                        "min": 1,
+                        "max": 1000,
+                        "tooltip": "Number of denoising steps across the shared canvas.",
+                    },
+                ),
+                "cfg": (
+                    "FLOAT",
+                    {
+                        "default": 1.0,
+                        "min": 0.0,
+                        "max": 100.0,
+                        "tooltip": "Classifier-Free Guidance scale. CFG 1 skips negative prompt guidance.",
+                    },
+                ),
+                "sampler_name": (
+                    comfy.samplers.KSampler.SAMPLERS,
+                    {
+                        "default": "euler",
+                        "tooltip": "Sampling algorithm used during shared-canvas denoising.",
+                    },
+                ),
+                "scheduler": (
+                    comfy.samplers.KSampler.SCHEDULERS,
+                    {
+                        "default": "simple",
+                        "tooltip": "Noise schedule controlling step sigmas.",
+                    },
+                ),
+                "denoise": (
+                    "FLOAT",
+                    {
+                        "default": 0.8,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "step": 0.01,
+                        "tooltip": "Img2img denoising strength. Set to 0 to return the initial resized image directly.",
+                    },
+                ),
+                "vision_enabled": (
+                    "BOOLEAN",
+                    {
+                        "default": True,
+                        "tooltip": "Caption each tile with Qwen3-VL from the prompt and source crop instead of sending only the global prompt.",
+                    },
+                ),
+                "canny_enabled": (
+                    "BOOLEAN",
+                    {
+                        "default": False,
+                        "tooltip": "Enable per-tile Canny edge reference guidance using the NK2E Canny LoRA.",
+                    },
+                ),
+                "canny_strength": strength(
+                    "Attention share scaling for the Canny edge reference. Set to 0 to bypass Canny."
+                ),
+                "depth_enabled": (
+                    "BOOLEAN",
+                    {
+                        "default": False,
+                        "tooltip": "Enable per-tile Depth Anything V2 guidance using the Krea 2 depth ControlLoRA.",
+                    },
+                ),
+                "depth_strength": strength(
+                    "Strength scaling for the depth LoRA and depth residual injection. Set to 0 to bypass Depth."
+                ),
+                "reference_enabled": (
+                    "BOOLEAN",
+                    {
+                        "default": False,
+                        "tooltip": "Enable the original image as an aligned per-tile color reference.",
+                    },
+                ),
+                "reference_strength": strength(
+                    "Attention share scaling for the aligned color reference. Set to 0 to bypass Reference."
+                ),
             },
             "optional": {
-                "upscale_model": ("UPSCALE_MODEL",),
+                "upscale_model": (
+                    "UPSCALE_MODEL",
+                    {
+                        "tooltip": "Optional neural upscaler run before diffusion; omits to resize with Lanczos.",
+                    },
+                ),
                 "tile_positions": (
                     ["Canvas", "Tile-local"],
                     {
@@ -130,10 +243,33 @@ class STKrea2GuidedUpscale:
                         "tooltip": "Canvas gives each patch its full-image position. Tile-local starts each padded tile at its own origin.",
                     },
                 ),
-                "negative": ("CONDITIONING",),
-                "canny_lora": ("STRING", {"default": "NK2E-canny-v0.1.safetensors"}),
-                "depth_lora": ("STRING", {"default": "depth-control-lora.safetensors"}),
-                "reference_lora": ("STRING", {"default": "NK2E-v0.3.safetensors"}),
+                "negative": (
+                    "CONDITIONING",
+                    {
+                        "tooltip": "Optional plain text negative conditioning used when CFG is not 1.",
+                    },
+                ),
+                "canny_lora": (
+                    "STRING",
+                    {
+                        "default": "NK2E-canny-v0.1.safetensors",
+                        "tooltip": "Filename under models/loras for the Canny edit adapter weights.",
+                    },
+                ),
+                "depth_lora": (
+                    "STRING",
+                    {
+                        "default": "depth-control-lora.safetensors",
+                        "tooltip": "Filename under models/loras for the Krea 2 Depth ControlLoRA weights.",
+                    },
+                ),
+                "reference_lora": (
+                    "STRING",
+                    {
+                        "default": "NK2E-v0.3.safetensors",
+                        "tooltip": "Filename under models/loras for the aligned color-reference edit adapter.",
+                    },
+                ),
             },
         }
 

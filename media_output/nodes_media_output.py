@@ -104,7 +104,12 @@ class SweetTeaPreviewImage:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "images": ("IMAGE",),
+                "images": (
+                    "IMAGE",
+                    {
+                        "tooltip": "Full-resolution image batch to stream to the client without saving a Comfy output file.",
+                    },
+                ),
             },
             "hidden": {"unique_id": "UNIQUE_ID"},
         }
@@ -203,12 +208,38 @@ class SweetTeaPreviewVideo:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "video": ("VIDEO",),
+                "video": (
+                    "VIDEO",
+                    {
+                        "tooltip": "Native ComfyUI video stream to publish as a temporary preview.",
+                    },
+                ),
             },
             "optional": {
-                "format": (["auto", "mp4", "mkv", "webm"], {"default": "auto"}),
-                "codec": (["auto", "h264", "av1"], {"default": "auto"}),
-                "crf": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 63.0, "step": 1.0}),
+                "format": (
+                    ["auto", "mp4", "mkv", "webm"],
+                    {
+                        "default": "auto",
+                        "tooltip": "Output container format. Auto preserves the source stream when codec is auto and CRF is negative.",
+                    },
+                ),
+                "codec": (
+                    ["auto", "h264", "av1"],
+                    {
+                        "default": "auto",
+                        "tooltip": "Video codec to encode with. Auto preserves the source stream when format is auto and CRF is negative.",
+                    },
+                ),
+                "crf": (
+                    "FLOAT",
+                    {
+                        "default": -1.0,
+                        "min": -1.0,
+                        "max": 63.0,
+                        "step": 1.0,
+                        "tooltip": "Constant Rate Factor quality target (lower is higher quality). Set to -1 to use the encoder default.",
+                    },
+                ),
             },
         }
 
@@ -354,17 +385,86 @@ class SweetTeaPreviewVideoFromImages:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "images": ("IMAGE",),
-                "frame_rate": ("FLOAT", {"default": 24.0, "min": 1.0, "max": 120.0, "step": 1.0}),
-                "format": (["auto", "mp4", "mkv", "webm", "gif"], {"default": "mp4"}),
-                "codec": (["auto", "h264", "h265", "nvenc_h264", "av1", "vp9", "gif"], {"default": "auto"}),
-                "crf": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 100.0, "step": 1.0}),
-                "bitrate_mbps": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 10000.0, "step": 0.1}),
-                "pixel_format": (["auto", "yuv420p", "yuv420p10le", "yuv444p", "yuv444p10le"], {"default": "auto"}),
-                "bit_depth": (["auto", "8", "10"], {"default": "auto"}),
-                "color_space": (["sRGB", "HDR", "HDR PQ"], {"default": "sRGB"}),
+                "images": (
+                    "IMAGE",
+                    {
+                        "tooltip": "Image sequence frames to encode into a temporary video.",
+                    },
+                ),
+                "frame_rate": (
+                    "FLOAT",
+                    {
+                        "default": 24.0,
+                        "min": 1.0,
+                        "max": 120.0,
+                        "step": 1.0,
+                        "tooltip": "Playback frame rate in frames per second for the encoded video.",
+                    },
+                ),
+                "format": (
+                    ["auto", "mp4", "mkv", "webm", "gif"],
+                    {
+                        "default": "mp4",
+                        "tooltip": "Output container format. Auto chooses a container matching the selected codec.",
+                    },
+                ),
+                "codec": (
+                    ["auto", "h264", "h265", "nvenc_h264", "av1", "vp9", "gif"],
+                    {
+                        "default": "auto",
+                        "tooltip": "Video encoder to use. Auto selects a default codec for the chosen container.",
+                    },
+                ),
+                "crf": (
+                    "FLOAT",
+                    {
+                        "default": -1.0,
+                        "min": -1.0,
+                        "max": 100.0,
+                        "step": 1.0,
+                        "tooltip": "Constant Rate Factor quality target (lower is higher quality). Set to -1 to use the encoder default.",
+                    },
+                ),
+                "bitrate_mbps": (
+                    "FLOAT",
+                    {
+                        "default": 0.0,
+                        "min": 0.0,
+                        "max": 10000.0,
+                        "step": 0.1,
+                        "tooltip": "Target video bitrate in megabits per second for custom encoding. Set to 0 to leave unset.",
+                    },
+                ),
+                "pixel_format": (
+                    ["auto", "yuv420p", "yuv420p10le", "yuv444p", "yuv444p10le"],
+                    {
+                        "default": "auto",
+                        "tooltip": "Chroma subsampling and bit-depth pixel format. Auto selects yuv420p or yuv420p10le from bit depth.",
+                    },
+                ),
+                "bit_depth": (
+                    ["auto", "8", "10"],
+                    {
+                        "default": "auto",
+                        "tooltip": "Color bit depth per channel. Auto uses 10-bit for HDR color spaces and 8-bit for sRGB.",
+                    },
+                ),
+                "color_space": (
+                    ["sRGB", "HDR", "HDR PQ"],
+                    {
+                        "default": "sRGB",
+                        "tooltip": "Output color space metadata. HDR modes require the native encoder path (auto, h264, or av1 with auto pixel format and bitrate 0).",
+                    },
+                ),
             },
-            "optional": {"audio": ("AUDIO",)},
+            "optional": {
+                "audio": (
+                    "AUDIO",
+                    {
+                        "tooltip": "Optional audio track to mux into the encoded video (unsupported for GIF output).",
+                    },
+                ),
+            },
         }
 
     RETURN_TYPES = ()
@@ -465,7 +565,10 @@ class SweetTeaExecutionReceipt:
                         "video-generation",
                         "api-execution",
                     ],
-                    {"default": "api-execution"},
+                    {
+                        "default": "api-execution",
+                        "tooltip": "Category of external provider operation recorded in the execution receipt.",
+                    },
                 ),
             },
             "optional": {

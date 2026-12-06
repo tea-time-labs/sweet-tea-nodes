@@ -50,7 +50,7 @@ jobs:
         if: steps.scope.outputs.source == 'true'
         run: |
           python -m unittest tests.test_wan_vace_hybrid_subject tests.test_nvml_driver tests.test_krea2_upscale
-          python -m pytest -q tests/test_media_output.py tests/test_environment_metadata.py
+          python -m pytest -q tests/test_media_output.py tests/test_environment_metadata.py tests/test_input_tooltips.py
 
       - name: Compile Python Files
         if: steps.scope.outputs.source == 'true'
