@@ -17,6 +17,7 @@ dependencies = [
 ]
 
 [project.urls]
+Homepage = "https://sweettea.co"
 Repository = "https://github.com/tea-time-labs/sweet-tea-nodes"
 Documentation = "https://github.com/tea-time-labs/sweet-tea-nodes#readme"
 "Bug Tracker" = "https://github.com/tea-time-labs/sweet-tea-nodes/issues"
@@ -24,4 +25,4 @@ Documentation = "https://github.com/tea-time-labs/sweet-tea-nodes#readme"
 [tool.comfy]
 PublisherId = "jkotieno"
 DisplayName = "Sweet Tea Nodes"
-Icon = ""
+Icon = "https://sweettea.co/icon.png"
