@@ -92,12 +92,12 @@ when a negative prompt is empty.
 Validation: CPU tests exercise the complete tile/composite loop with a coordinate
 ramp, fake VAE and sampler, covering Off, zero strength, local hint alignment,
 single full-frame tiles, Canny reference crops, and missing selected weights.
-These checks do not establish real Kroma image quality, VRAM use, or gated Tile
+These checks do not establish real Krea 2 image quality, VRAM use, or gated Tile
 weight compatibility.
 
 ## Vision mode
 
-Select `Vision` and connect the same Krea 2 Qwen3-VL CLIP used by the Pipe.
+Select `Vision` and connect the same Krea 2 Qwen3-VL CLIP used by the Studio plugin.
 The optional vision prompt guides refinement. Each overlapping tile gets image
 tokens from its matching crop of the original, encoded once before sampling.
 Krea receives canvas-relative positions and the node blends predictions at each
@@ -110,7 +110,7 @@ tiles are being processed. Each model evaluation runs through the selected tile
 regions and blends their predictions. Tile image conditioning is encoded before
 sampling begins; this node does not emit separate per-tile sampling progress.
 
-A Pipe can expose Tile count and keep Tile size and padding at their defaults.
+A plugin can expose Tile count and keep Tile size and padding at their defaults.
 The same grid selection applies in Vision and the other control modes. Smaller
 tile regions reduce per-call diffusion work at the cost of more model calls;
 Vision still keeps a shared full-canvas latent. `mask_blur` is for the legacy pixel
